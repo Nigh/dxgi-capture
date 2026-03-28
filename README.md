@@ -8,8 +8,10 @@
 - 截取指定显示器整屏
 - 截取指定显示器区域
 - 返回 PNG 二进制
+- 支持 SDR / HDR 显示输出截图
+- 显示器配置变化后自动恢复抓取能力
 
-## 启动
+## 用法
 
 ```bash
 cargo run
@@ -29,11 +31,12 @@ cargo run
 ```bash
 curl "http://127.0.0.1:3000/monitors"
 curl "http://127.0.0.1:3000/capture/full?display_id=0" --output full.png
+curl "http://127.0.0.1:3000/capture/region?display_id=0&x=100&y=100&width=800&height=600" --output region.png
 ```
 
-## HDR / 自动色彩管理 / 热插拔
+## 软件特性
 
-- 当前版本会在启动时探测每个显示器的桌面输出格式，并缓存抓取会话。
-- 如果显示器配置、HDR 开关、自动色彩管理、驱动状态发生变化，DXGI Desktop Duplication 可能失效并返回 `desktop duplication access lost`。
-- 服务检测到这类问题后会自动整体重初始化，以适配新的显示器配置。
-- 对于 HDR / 自动色彩管理链路，如果 DXGI 返回的是当前实现未正确支持的高级颜色路径，服务会明确返回错误
+- 基于 DXGI Desktop Duplication 实现高性能截图
+- HTTP 接口简单，便于被其他软件调用
+- 支持 HDR 桌面输出转换为可用的 PNG 图像
+- 显示器热插拔、拓扑变化后自动重新初始化

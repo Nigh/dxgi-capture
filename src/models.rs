@@ -9,6 +9,17 @@ pub struct MonitorInfo {
     pub left: i32,
     pub top: i32,
     pub is_primary: bool,
+    pub available: bool,
+    pub last_error: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MonitorKey {
+    pub name: String,
+    pub left: i32,
+    pub top: i32,
+    pub width: i32,
+    pub height: i32,
 }
 
 #[derive(Debug, Clone)]
