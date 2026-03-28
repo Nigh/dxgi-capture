@@ -16,7 +16,10 @@ pub async fn health() -> impl IntoResponse {
 }
 
 pub async fn list_monitors(State(state): State<AppState>) -> impl IntoResponse {
-    Json(state.capture_manager.monitors().to_vec())
+    match state.capture_manager.lock() {
+        Ok(manager) => Json(manager.monitors().to_vec()).into_response(),
+        Err(_) => ApiError::internal("capture manager poisoned").into_response(),
+    }
 }
 
 pub async fn capture_full(State(state): State<AppState>, Query(query): Query<FullCaptureQuery>) -> Result<Response<Body>, ApiError> {
@@ -31,7 +34,11 @@ pub async fn capture_region(State(state): State<AppState>, Query(query): Query<R
 }
 
 fn capture_png(state: &AppState, display_id: u32, region: Option<(u32, u32, u32, u32)>) -> Result<Response<Body>, ApiError> {
-    let image = state.capture_manager.capture(display_id).map_err(|err| {
+    let mut manager = state
+        .capture_manager
+        .lock()
+        .map_err(|_| ApiError::internal("capture manager poisoned"))?;
+    let image = manager.capture(display_id).map_err(|err| {
         error!("capture failed: {err:#}");
         ApiError::internal(err.to_string())
     })?;

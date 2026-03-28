@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use anyhow::Result;
 use axum::{Router, routing::get};
@@ -7,11 +7,13 @@ use tower_http::trace::TraceLayer;
 use crate::{api, capture::CaptureManager};
 
 pub struct AppState {
-    pub capture_manager: CaptureManager,
+    pub capture_manager: Mutex<CaptureManager>,
 }
 
 pub fn build_state() -> Result<Arc<AppState>> {
-    Ok(Arc::new(AppState { capture_manager: CaptureManager::initialize()? }))
+    Ok(Arc::new(AppState {
+        capture_manager: Mutex::new(CaptureManager::initialize()?),
+    }))
 }
 
 pub fn build_router(state: Arc<AppState>) -> Router {

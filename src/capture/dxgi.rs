@@ -47,9 +47,8 @@ impl MonitorSession {
         match self.capture_frame_inner() {
             Ok(image) => Ok(image),
             Err(err) if err.to_string().contains("access lost") => {
-                warn!(display_id = self.display_id, "recreating duplication after access lost");
-                *self = Self::new(self.display_id)?;
-                self.capture_frame_inner()
+                warn!(display_id = self.display_id, "session reset required after access lost");
+                bail!("topology changed: desktop duplication access lost")
             }
             Err(err) => Err(err),
         }
@@ -57,9 +56,22 @@ impl MonitorSession {
 
     fn capture_frame_inner(&mut self) -> Result<RawImage> {
         let (texture, desc) = acquire_desktop_texture(&self.duplication)?;
-        if desc.Format != DXGI_FORMAT_B8G8R8A8_UNORM && desc.Format != DXGI_FORMAT_R16G16B16A16_FLOAT {
+        if desc.Format != self.capture_desc.Format {
+            unsafe {
+                let _ = self.duplication.ReleaseFrame();
+            }
+            bail!(
+                "topology changed: detected frame format changed from {:?} to {:?}",
+                self.capture_desc.Format,
+                desc.Format
+            )
+        }
+        if desc.Format != DXGI_FORMAT_B8G8R8A8_UNORM {
             unsafe { let _ = self.duplication.ReleaseFrame(); }
-            bail!("unsupported frame pixel format: {:?}", desc.Format)
+            bail!(
+                "unsupported HDR/advanced color capture path for frame pixel format: {:?}",
+                desc.Format
+            )
         }
 
         let mut staging = None;
